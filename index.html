@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Blindtest buzzer</title>
+</head>
+<body>
+<h1>Blindtest 🎵</h1>
+<input id="prenom" placeholder="Ton prénom">
+<button id="rejoindre">Rejoindre</button>
+<ul id="journal"></ul>
+
+<script>
+    let ws = null; // la connexion du joueur (une seule par onglet)
+
+    document.getElementById("rejoindre").onclick = () => {
+        if (ws) return; // déjà connecté : on ne fait rien
+
+        const prenom = document.getElementById("prenom").value.trim();
+        if (!prenom) return;
+
+        ws = new WebSocket(`ws://${location.host}/ws/${encodeURIComponent(prenom)}`);
+
+        ws.onmessage = (event) => {
+            const li = document.createElement("li");
+            li.textContent = event.data;
+            document.getElementById("journal").appendChild(li);
+        };
+
+        // On grise le formulaire pour éviter un deuxième clic
+        document.getElementById("prenom").disabled = true;
+        document.getElementById("rejoindre").disabled = true;
+    };
+</script>
+</body>
+</html>
