@@ -4,34 +4,68 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Blindtest buzzer</title>
+    <style>
+        #buzzer {
+            width: 200px; height: 200px; border-radius: 50%;
+            background: red; color: white; font-size: 2em; border: none;
+        }
+        #buzzer:disabled { background: grey; }
+    </style>
 </head>
 <body>
 <h1>Blindtest 🎵</h1>
-<input id="prenom" placeholder="Ton prénom">
-<button id="rejoindre">Rejoindre</button>
+
+<div id="connexion">
+    <input id="prenom" placeholder="Ton prénom">
+    <button id="rejoindre">Rejoindre</button>
+</div>
+
+<div id="jeu" hidden>
+    <button id="buzzer">BUZZ</button>
+    <p id="statut">Prêt ?</p>
+    <button id="reset">Nouvelle manche</button>
+</div>
+
 <ul id="journal"></ul>
 
 <script>
-    let ws = null; // la connexion du joueur (une seule par onglet)
+    let ws = null;
+    const $ = (id) => document.getElementById(id);
 
-    document.getElementById("rejoindre").onclick = () => {
-        if (ws) return; // déjà connecté : on ne fait rien
+    function journal(texte) {
+        const li = document.createElement("li");
+        li.textContent = texte;
+        $("journal").appendChild(li);
+    }
 
-        const prenom = document.getElementById("prenom").value.trim();
+    $("rejoindre").onclick = () => {
+        if (ws) return;
+        const prenom = $("prenom").value.trim();
         if (!prenom) return;
 
         ws = new WebSocket(`ws://${location.host}/ws/${encodeURIComponent(prenom)}`);
 
         ws.onmessage = (event) => {
-            const li = document.createElement("li");
-            li.textContent = event.data;
-            document.getElementById("journal").appendChild(li);
+            const evt = JSON.parse(event.data);
+            if (evt.type === "arrivee") journal(`${evt.prenom} a rejoint 🎉`);
+            else if (evt.type === "depart") journal(`${evt.prenom} est parti 👋`);
+            else if (evt.type === "buzz") {
+                $("statut").textContent = `🔴 ${evt.prenom} a buzzé !`;
+                $("buzzer").disabled = true;
+            }
+            else if (evt.type === "reset") {
+                $("statut").textContent = "Prêt ?";
+                $("buzzer").disabled = false;
+            }
         };
 
-        // On grise le formulaire pour éviter un deuxième clic
-        document.getElementById("prenom").disabled = true;
-        document.getElementById("rejoindre").disabled = true;
+        // On cache le formulaire et on affiche le buzzer
+        $("connexion").hidden = true;
+        $("jeu").hidden = false;
     };
+
+    $("buzzer").onclick = () => ws.send(JSON.stringify({ type: "buzz" }));
+    $("reset").onclick = () => ws.send(JSON.stringify({ type: "reset" }));
 </script>
 </body>
 </html>
